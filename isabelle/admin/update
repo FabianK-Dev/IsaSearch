@@ -45,6 +45,9 @@ HOME_USER="$(isabelle getenv -b ISASEARCH_HOME_USER)"
 STATE="$HOME_USER/update/$INDEX"
 TOKEN_FILE="$HOME_USER/github_token"
 RETRY_SECONDS=$((24 * 3600))
+# A pull that stalls (e.g. on a gateway error of the AFP host) would hold the lock, and every
+# later run would exit without a word.
+PULL_TIMEOUT=10m
 # Duplicate analyses by AFP revision, and the entries still to analyse.
 DUPLICATES="$STATE/duplicates"
 PENDING="$STATE/duplicates_pending"
@@ -87,7 +90,12 @@ case "$(hg -R "$AFP" id -i)" in
     exit 2
     ;;
 esac
-hg -R "$AFP" pull -q
+PULLED=0
+timeout "$PULL_TIMEOUT" hg -R "$AFP" pull -q || PULLED=$?
+if [ "$PULLED" -ne 0 ]; then
+  [ "$PULLED" -ne 124 ] || echo "Pulling the AFP timed out after $PULL_TIMEOUT" >&2
+  exit "$PULLED"
+fi
 TIP="$(hg -R "$AFP" id -i -r tip)"
 # The AFP revision of the published index, until the first build of this script.
 [ -n "$(state built)" ] ||

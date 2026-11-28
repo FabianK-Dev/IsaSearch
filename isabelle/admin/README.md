@@ -41,7 +41,8 @@ registered AFP, analyses new entries for duplicates, and releases every new stat
 its newest covered ancestor, in `afp-revisions.json` of the newest release (or the `REVISION`
 of the tags) and installs the parts.
 
-Runs never overlap, also for different indexes. A failed build is retried after 24 hours or
+Runs never overlap, also for different indexes; a `hg pull` that takes longer than 10 minutes
+ends its run, so that a stalled connection cannot hold up the later ones. A failed build is retried after 24 hours or
 when the AFP moves again; a failed release is retried by the next run and its draft deleted. A
 failed duplicate analysis does not hold up the release: it is retried after 24 hours or with
 the next build, and a later report is attached to the release of its revision, replacing an
@@ -74,7 +75,7 @@ PATH=/home/adm-mgrgh/.local/bin:/usr/local/bin:/usr/bin:/bin
 On a Linux machine with access to the model servers of the configuration:
 
 1. Install Isabelle2026 with `isabelle` on the cron `PATH`, and `hg`, `git`, `python3`,
-   `zstd`, `curl` and GNU coreutils (`flock`, `split`, `sha256sum`).
+   `zstd`, `curl` and GNU coreutils (`flock`, `timeout`, `split`, `sha256sum`).
 2. Clone the AFP (see the [component README](../README.md#provenance)) over HTTPS, so that
    users can reach the repository that the releases name, and this repository, and register
    both: `isabelle components -u AFP` and `isabelle components -u REPOSITORY/isabelle`.
